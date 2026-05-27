@@ -1,0 +1,28 @@
+{
+  "name": "nginx-example",
+  "version": "1.0.0",
+  "description": "Nginx reverse proxy demo with Express and TypeScript",
+  "main": "dist/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/server.ts",
+    "start": "node dist/server.js",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "test": "npm run build", 
+    "api-req": "curl -i http://localhost:8080/api/hello"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.9.1",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3"
+  }
+}

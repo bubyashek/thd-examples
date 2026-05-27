@@ -1,0 +1,29 @@
+{
+  "name": "kafka-example",
+  "version": "1.0.0",
+  "description": "TypeScript Kafka demo with Docker Compose",
+  "main": "dist/producer.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "producer": "tsx src/producer.ts",
+    "consumer": "tsx src/consumer.ts",
+    "start:producer": "node dist/producer.js",
+    "start:consumer": "node dist/consumer.js",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "test": "npm run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "kafkajs": "^2.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.1",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3"
+  }
+}

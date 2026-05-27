@@ -1,0 +1,115 @@
+services:
+  # Основной сервис Kafka. В этом примере один контейнер одновременно выполняет
+  # роли broker и controller, поэтому отдельный ZooKeeper не нужен.
+  kafka:
+    # Легкий официальный образ Kafka для локальной разработки и лабораторных.
+    image: apache/kafka-native:latest
+    # Фиксированное имя контейнера, чтобы его было проще найти в Docker Desktop.
+    container_name: kafka-example-broker
+    ports:
+      # Порт для подключения producer/consumer с хост-машины:
+      # localhost:29092 -> Kafka внутри контейнера.
+      - "29092:29092"
+    environment:
+      # Kafka listeners - адреса, на которых брокер принимает подключения.
+      # CONTROLLER нужен для внутреннего управления кластером.
+      # HOST нужен для подключения с компьютера через localhost:29092.
+      # DOCKER нужен для подключения других контейнеров через kafka:9093.
+      KAFKA_LISTENERS: CONTROLLER://localhost:9091,HOST://0.0.0.0:29092,DOCKER://0.0.0.0:9093
+
+      # Advertised listeners - адреса, которые Kafka сообщает клиентам.
+      # Если клиент пришел с хоста, он получит localhost:29092.
+      # Если клиент пришел из Docker-сети, он получит kafka:9093.
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:29092,DOCKER://kafka:9093
+
+      # Для каждого listener указывается протокол безопасности.
+      # В лабораторной используется PLAINTEXT, то есть без SSL и авторизации.
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,DOCKER:PLAINTEXT,HOST:PLAINTEXT
+
+      # Уникальный идентификатор брокера внутри Kafka-кластера.
+      KAFKA_NODE_ID: 1
+
+      # Роли процесса Kafka. broker хранит и обслуживает сообщения,
+      # controller управляет метаданными кластера в KRaft-режиме.
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      # Listener, который используется именно для controller-части Kafka.
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # Список controller-узлов. Здесь один узел: id 1 на localhost:9091.
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9091
+
+      # Listener для внутреннего взаимодействия брокеров.
+      # Даже при одном брокере параметр нужен для корректной конфигурации.
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+
+      # Системный topic __consumer_offsets хранит offsets consumer groups.
+      # Для одного локального брокера replication factor должен быть 1.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      # Replication factor для служебного transaction log.
+      # В локальном одноброкерном режиме используется значение 1.
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      # Минимальное количество реплик для transaction log.
+      # Так как брокер один, минимальный ISR тоже равен 1.
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Убирает задержку перед первым rebalance consumer group,
+      # чтобы consumer быстрее начинал читать сообщения в лабораторной.
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      # Разрешает Kafka автоматически создавать topic при первом обращении.
+      # Producer также явно создает topic, но этот параметр полезен для демо.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      # Именованный volume сохраняет данные Kafka между перезапусками контейнера.
+      - kafka_data:/tmp/kraft-combined-logs
+    healthcheck:
+      # Healthcheck проверяет, что Kafka открыла порт для подключений.
+      # В образе apache/kafka-native нет kafka-topics.sh, поэтому используем nc.
+      test:
+        [
+          "CMD-SHELL",
+          "nc -z localhost 29092"
+        ]
+      # Как часто Docker запускает healthcheck.
+      interval: 10s
+      # Максимальное время ожидания ответа healthcheck-команды.
+      timeout: 10s
+      # Сколько неудачных попыток допускается до статуса unhealthy.
+      retries: 10
+
+  # Веб-интерфейс для просмотра Kafka: topic, messages, partitions,
+  # consumer groups и состояния broker.
+  kafka-ui:
+    # Kafka UI от Kafbat. Запускается отдельным контейнером.
+    image: kafbat/kafka-ui:main
+    # Фиксированное имя контейнера UI.
+    container_name: kafka-example-ui
+    depends_on:
+      kafka:
+        # UI стартует только после того, как Kafka пройдет healthcheck.
+        condition: service_healthy
+    ports:
+      # В браузере UI будет доступен на http://localhost:8081.
+      # Внутри контейнера приложение слушает порт 8080.
+      - "8081:8080"
+    environment:
+      # Разрешает UI использовать конфигурацию, переданную через env-переменные.
+      DYNAMIC_CONFIG_ENABLED: "true"
+
+      # Отображаемое имя Kafka-кластера в интерфейсе.
+      KAFKA_CLUSTERS_0_NAME: local
+
+      # Адрес Kafka внутри Docker-сети. UI находится в контейнере,
+      # поэтому подключается не к localhost, а к сервису kafka.
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
+
+      # false означает, что в UI можно не только смотреть,
+      # но и создавать/изменять сущности Kafka.
+      KAFKA_CLUSTERS_0_READONLY: "false"
+
+volumes:
+  # Volume для хранения Kafka log segments и служебных данных KRaft.
+  kafka_data:

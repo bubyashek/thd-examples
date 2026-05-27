@@ -1,0 +1,30 @@
+{
+  "name": "rabbitmq-example",
+  "version": "1.0.0",
+  "description": "TypeScript RabbitMQ demo with Docker Compose",
+  "main": "dist/producer.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "consumer": "tsx src/consumer.ts",
+    "producer": "tsx src/producer.ts",
+    "start:consumer": "node dist/consumer.js",
+    "start:producer": "node dist/producer.js",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "test": "npm run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "amqplib": "^2.0.1",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "^25.9.0",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3"
+  }
+}
